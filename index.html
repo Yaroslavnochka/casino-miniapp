@@ -1,4 +1,4 @@
-<!doctype html>
+const INDEX_HTML = `<!doctype html>
 <html lang="uk">
 <head>
   <meta charset="utf-8" />
@@ -17,9 +17,7 @@
       --lose: #ff5c6c;
       --border: rgba(255, 255, 255, 0.08);
     }
-
     * { box-sizing: border-box; }
-
     body {
       margin: 0;
       min-height: 100vh;
@@ -31,7 +29,6 @@
       justify-content: center;
       padding: 16px;
     }
-
     .app {
       width: 100%;
       max-width: 420px;
@@ -41,7 +38,6 @@
       padding: 20px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
-
     .top {
       display: flex;
       justify-content: space-between;
@@ -49,17 +45,8 @@
       gap: 12px;
       margin-bottom: 18px;
     }
-
-    .user-name {
-      font-weight: 700;
-      font-size: 16px;
-    }
-
-    .user-sub {
-      font-size: 12px;
-      color: var(--muted);
-    }
-
+    .user-name { font-weight: 700; font-size: 16px; }
+    .user-sub { font-size: 12px; color: var(--muted); }
     .balance-box {
       background: var(--card-2);
       border: 1px solid var(--border);
@@ -68,20 +55,13 @@
       text-align: right;
       min-width: 112px;
     }
-
     .balance-label {
       font-size: 11px;
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
-
-    .balance-value {
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--accent);
-    }
-
+    .balance-value { font-size: 18px; font-weight: 800; color: var(--accent); }
     .coin-stage {
       display: flex;
       flex-direction: column;
@@ -90,7 +70,6 @@
       padding: 24px 0 18px;
       perspective: 900px;
     }
-
     .coin {
       width: 126px;
       height: 126px;
@@ -107,22 +86,9 @@
       transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
       user-select: none;
     }
-
-    .coin.flip {
-      transform: rotateY(720deg) scale(1.06);
-    }
-
-    .coin-symbol {
-      font-size: 38px;
-      line-height: 1;
-    }
-
-    .coin-text {
-      font-size: 13px;
-      margin-top: 4px;
-      letter-spacing: 0.06em;
-    }
-
+    .coin.flip { transform: rotateY(720deg) scale(1.06); }
+    .coin-symbol { font-size: 38px; line-height: 1; }
+    .coin-text { font-size: 13px; margin-top: 4px; letter-spacing: 0.06em; }
     .section-title {
       font-size: 12px;
       color: var(--muted);
@@ -130,20 +96,9 @@
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
-
-    .stakes, .sides {
-      display: grid;
-      gap: 8px;
-    }
-
-    .stakes {
-      grid-template-columns: repeat(5, 1fr);
-    }
-
-    .sides {
-      grid-template-columns: 1fr 1fr;
-    }
-
+    .stakes, .sides { display: grid; gap: 8px; }
+    .stakes { grid-template-columns: repeat(5, 1fr); }
+    .sides { grid-template-columns: 1fr 1fr; }
     button {
       border: 1px solid var(--border);
       background: var(--card-2);
@@ -155,17 +110,12 @@
       cursor: pointer;
       transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
     }
-
-    button:active {
-      transform: scale(0.97);
-    }
-
+    button:active { transform: scale(0.97); }
     button.active {
       border-color: var(--accent);
       background: rgba(245, 185, 66, 0.16);
       color: var(--accent);
     }
-
     .flip-btn {
       width: 100%;
       margin-top: 16px;
@@ -175,12 +125,7 @@
       color: #191205;
       border: none;
     }
-
-    .flip-btn:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-
+    .flip-btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .status {
       margin-top: 14px;
       min-height: 42px;
@@ -193,7 +138,6 @@
       color: var(--muted);
       text-align: center;
     }
-
     .status.win { color: var(--win); border-color: rgba(46, 204, 113, 0.35); }
     .status.lose { color: var(--lose); border-color: rgba(255, 92, 108, 0.35); }
   </style>
@@ -234,12 +178,11 @@
     </div>
 
     <button class="flip-btn" id="flipBtn">Кинути монетку</button>
-
     <div class="status" id="status">Підключення до сервера...</div>
   </main>
 
   <script>
-    const API_URL = 'https://casino-miniapp-api.yaroslavnoch.workers.dev/api/Casino';
+    const API_URL = '/api/Casino';
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 
     if (tg) {
@@ -282,10 +225,9 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...payload, initData }),
       });
-
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || `HTTP ${res.status}`);
+        throw new Error(data.error || \`HTTP \${res.status}\`);
       }
       return data;
     }
@@ -311,11 +253,9 @@
     async function loadState() {
       try {
         const data = await callApi({ action: 'state' });
-        if (!data.ok) {
-          throw new Error(data.error || 'Не вдалося завантажити стан');
-        }
+        if (!data.ok) throw new Error(data.error || 'Не вдалося завантажити стан');
         elUserName.textContent = data.user?.name || 'Player';
-        elUserSub.textContent = data.user?.id ? `ID: ${data.user.id}` : 'Авторизовано';
+        elUserSub.textContent = data.user?.id ? \`ID: \${data.user.id}\` : 'Авторизовано';
         elBalance.textContent = String(data.balance ?? 0);
         setStatus('Готово до гри. Обери ставку та сторону.');
       } catch (err) {
@@ -323,7 +263,7 @@
         elUserName.textContent = tgUser?.first_name || 'Гість';
         elUserSub.textContent = tg?.initData ? 'Помилка авторизації' : 'Відкрий у Telegram';
         elBalance.textContent = '—';
-        setStatus(`Помилка: ${err.message}`, 'lose');
+        setStatus(\`Помилка: \${err.message}\`, 'lose');
       }
     }
 
@@ -340,29 +280,23 @@
           side: selectedSide,
           stake: selectedStake,
         });
-
         await new Promise((r) => setTimeout(r, 450));
         setCoinSide(data.res);
-
-        if (typeof data.balance === 'number') {
-          elBalance.textContent = String(data.balance);
-        }
-
+        if (typeof data.balance === 'number') elBalance.textContent = String(data.balance);
         if (!data.ok) {
           setStatus(data.error || 'Не вдалося виконати хід', 'lose');
           return;
         }
-
         const sideLabel = data.res === 'h' ? 'Орел' : 'Решка';
         if (selectedStake === 0) {
-          setStatus(`Випало: ${sideLabel}. Тестовий кидок без ставки.`, '');
+          setStatus(\`Випало: \${sideLabel}. Тестовий кидок без ставки.\`, '');
         } else if (data.win) {
-          setStatus(`Випало: ${sideLabel}. Перемога +${data.delta}!`, 'win');
+          setStatus(\`Випало: \${sideLabel}. Перемога +\${data.delta}!\`, 'win');
         } else {
-          setStatus(`Випало: ${sideLabel}. Програш ${data.delta}.`, 'lose');
+          setStatus(\`Випало: \${sideLabel}. Програш \${data.delta}.\`, 'lose');
         }
       } catch (err) {
-        setStatus(`Помилка запиту: ${err.message}`, 'lose');
+        setStatus(\`Помилка запиту: \${err.message}\`, 'lose');
       } finally {
         setTimeout(() => elCoin.classList.remove('flip'), 250);
         busy = false;
@@ -373,4 +307,160 @@
     loadState();
   </script>
 </body>
-</html>
+</html>`;
+
+export default {
+  async fetch(request, env) {
+    const corsHeaders = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+    };
+
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: corsHeaders });
+    }
+
+    const url = new URL(request.url);
+    const path = url.pathname.toLowerCase();
+
+    if (request.method === 'GET' && (path === '/' || path === '/casino-miniapp' || path === '/casino-miniapp/')) {
+      return new Response(INDEX_HTML, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store',
+        },
+      });
+    }
+
+    if (path !== '/api/casino') {
+      return new Response(JSON.stringify({ ok: false, error: 'Not Found' }), {
+        status: 404,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' },
+      });
+    }
+
+    if (request.method !== 'POST') {
+      return new Response(JSON.stringify({ ok: false, error: 'Method Not Allowed' }), {
+        status: 405,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' },
+      });
+    }
+
+    try {
+      const body = await request.json().catch(() => ({}));
+      const initData = typeof body.initData === 'string' ? body.initData : '';
+
+      if (!env.BOT_TOKEN) {
+        return new Response(JSON.stringify({ ok: false, error: 'BOT_TOKEN missing' }), {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' },
+        });
+      }
+
+      const user = await verifyTelegramInitData(initData, env.BOT_TOKEN);
+      if (!user) {
+        return new Response(JSON.stringify({ ok: false, error: 'Unauthorized' }), {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' },
+        });
+      }
+
+      const key = `balance:${user.id}`;
+      const rawBalance = env.WALLET_KV ? await env.WALLET_KV.get(key) : null;
+      let balance = rawBalance === null ? 1000 : Number(rawBalance);
+      if (!Number.isFinite(balance)) balance = 1000;
+
+      if (body.action === 'state') {
+        if (env.WALLET_KV && rawBalance === null) {
+          await env.WALLET_KV.put(key, String(balance));
+        }
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            user: { id: user.id, name: user.first_name || 'Player' },
+            balance,
+          }),
+          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' } }
+        );
+      }
+
+      if (body.action === 'coin') {
+        const side = body.side === 't' ? 't' : 'h';
+        const stake = Math.max(0, Math.floor(Number(body.stake) || 0));
+
+        if (stake > balance) {
+          return new Response(JSON.stringify({ ok: false, error: 'Недостатньо коштів' }), {
+            status: 400,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' },
+          });
+        }
+
+        const res = Math.random() < 0.5 ? 'h' : 't';
+        const win = side === res;
+        const delta = stake === 0 ? 0 : win ? stake : -stake;
+        balance += delta;
+
+        if (env.WALLET_KV) {
+          await env.WALLET_KV.put(key, String(balance));
+        }
+
+        return new Response(
+          JSON.stringify({ ok: true, res, win, delta, balance }),
+          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' } }
+        );
+      }
+
+      return new Response(JSON.stringify({ ok: false, error: 'Unknown action' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' },
+      });
+    } catch (err) {
+      return new Response(JSON.stringify({ ok: false, error: err.message || 'Server error' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' },
+      });
+    }
+  },
+};
+
+async function verifyTelegramInitData(initData, botToken) {
+  if (!initData) return null;
+  const params = new URLSearchParams(initData);
+  const hash = params.get('hash');
+  if (!hash) return null;
+
+  params.delete('hash');
+  const pairs = [];
+  for (const [k, v] of [...params.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    pairs.push(`${k}=${v}`);
+  }
+  const dataCheckString = pairs.join('\n');
+
+  const encoder = new TextEncoder();
+  const secretKey = await hmacSha256(encoder.encode('WebAppData'), encoder.encode(botToken));
+  const computed = await hmacSha256(secretKey, encoder.encode(dataCheckString));
+  const hex = [...new Uint8Array(computed)].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+  if (hex !== hash) return null;
+
+  const userRaw = params.get('user');
+  if (!userRaw) return null;
+  try {
+    return JSON.parse(userRaw);
+  } catch {
+    return null;
+  }
+}
+
+async function hmacSha256(keyBytes, dataBytes) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    keyBytes,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  return crypto.subtle.sign('HMAC', key, dataBytes);
+}
