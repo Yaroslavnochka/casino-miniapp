@@ -25,6 +25,7 @@ nav button.on{color:var(--tx);background:rgba(127,127,127,.18)}
 .big{font-size:44px;text-align:center;font-weight:700;margin:10px 0}
 .msg{text-align:center;min-height:24px;font-weight:600}
 .hint{color:var(--hint);font-size:14px;text-align:center}
+.diag{font-size:12px;color:var(--hint);background:rgba(0,0,0,.22);padding:10px;border-radius:10px;white-space:pre-wrap;word-break:break-word;margin-top:8px}
 .reels{display:flex;gap:10px;justify-content:center;font-size:56px;margin:10px 0}
 .reels div{background:rgba(127,127,127,.15);border-radius:14px;width:92px;text-align:center;padding:8px 0}
 .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0}
@@ -33,7 +34,7 @@ nav button.on{color:var(--tx);background:rgba(127,127,127,.18)}
 .hand{margin:8px 0}.cards{font-size:30px;letter-spacing:2px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .top-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(127,127,127,.2)}
-#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:12px;opacity:0;transition:.2s;z-index:9;max-width:90%;text-align:center}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:12px;opacity:0;transition:.2s;z-index:9;max-width:92%;text-align:center}
 code{background:rgba(127,127,127,.2);padding:2px 6px;border-radius:6px}
 </style>
 </head>
@@ -47,7 +48,9 @@ const tg = Telegram.WebApp;
 tg.ready();
 tg.expand();
 const BOT = 'yaroslavnochbot';
-const lang = String((tg.initDataUnsafe.user || {}).language_code || 'uk').toLowerCase().startsWith('ru') ? 'ru' : 'uk';
+// Опційно: якщо з'явиться прямий HTTPS URL ендпоінту з CORS, впиши його сюди.
+const API_URL = '';
+const lang = String((tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) || 'uk').toLowerCase().startsWith('ru') ? 'ru' : 'uk';
 
 const I = {
   uk: {
@@ -90,22 +93,66 @@ const view = $('view');
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const G = { sb: 10, cb: 10, bb: 50, cn: 10, side: 'h', chip: 10, eb: {} };
+let lastDiag = '';
 
-function call(a, p) {
-  return new Promise((ok, no) => {
-    tg.Serverless.call('game', Object.assign({ a }, p || {}), (err, r) => (err ? no(err) : ok(r)));
-  });
+function buildDiag(e) {
+  const hasSrv = Boolean(tg && tg.Serverless && typeof tg.Serverless.call === 'function');
+  const hasInit = Boolean(tg && tg.initData && tg.initData.length > 0);
+  const errTxt = e ? (e.message || (e.parameters && e.parameters.code) || JSON.stringify(e)) : 'none';
+  return [
+    'origin: ' + location.origin,
+    'platform: ' + (tg && tg.platform || 'unknown'),
+    'version: ' + (tg && tg.version || 'unknown'),
+    'tg.Serverless.call: ' + (hasSrv ? 'yes' : 'NO'),
+    'initData: ' + (hasInit ? 'present' : 'EMPTY'),
+    'API_URL: ' + (API_URL || 'not set'),
+    'error: ' + errTxt,
+  ].join('\n');
 }
+
+async function call(a, p) {
+  const payload = Object.assign({ a }, p || {});
+  if (tg && tg.Serverless && typeof tg.Serverless.call === 'function') {
+    try {
+      return await new Promise((ok, no) => {
+        tg.Serverless.call('game', payload, (err, r) => (err ? no(err) : ok(r)));
+      });
+    } catch (e) {
+      lastDiag = buildDiag(e);
+      if (!API_URL) throw e;
+    }
+  } else {
+    lastDiag = buildDiag({ message: 'tg.Serverless.call unavailable' });
+  }
+
+  if (API_URL) {
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': (tg && tg.initData) || '' },
+        body: JSON.stringify({ endpoint: 'game', input: payload, initData: (tg && tg.initData) || '' }),
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    } catch (e) {
+      lastDiag = buildDiag(e);
+      throw e;
+    }
+  }
+  throw new Error('NO_TRANSPORT');
+}
+
 function setChips(n) { $('chips').textContent = '💰 ' + fmt(n); }
 function toast(e) {
   let code = 'ERR';
   if (e && e.parameters && e.parameters.code) code = e.parameters.code;
   else if (e && e.type === 'UNAUTHORIZED') code = 'AUTH';
   const el = $('toast');
-  el.textContent = '⚠️ ' + t('e_' + code);
+  const detail = (e && e.message) ? ' (' + e.message + ')' : '';
+  el.textContent = '⚠️ ' + t('e_' + code) + detail;
   el.style.opacity = 1;
   clearTimeout(toast.t);
-  toast.t = setTimeout(() => { el.style.opacity = 0; }, 3000);
+  toast.t = setTimeout(() => { el.style.opacity = 0; }, 4000);
   try { tg.HapticFeedback.notificationOccurred('error'); } catch (x) {}
 }
 const buzz = (good) => { try { tg.HapticFeedback.notificationOccurred(good ? 'success' : 'warning'); } catch (x) {} };
@@ -138,7 +185,18 @@ const R = {};
 R.wallet = async () => {
   view.innerHTML = `<div class="card">${t('loading')}</div>`;
   let m;
-  try { m = await call('me'); } catch (e) { toast(e); return; }
+  try {
+    m = await call('me');
+  } catch (e) {
+    toast(e);
+    view.innerHTML = `<div class="card"><b>Зв'язок із сервером не вдався</b>
+      <div class="diag">${(lastDiag || buildDiag(e)).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</div>
+      <button class="btn" id="retry">Повторити</button>
+      <button class="btn alt" id="ob">${t('open_bot')}</button></div>`;
+    $('retry').onclick = () => R.wallet();
+    $('ob').onclick = () => tg.openTelegramLink('https://t.me/' + BOT);
+    return;
+  }
   setChips(m.chips);
   $('who').textContent = '👤 ' + m.name;
   view.innerHTML = `<div class="card"><div class="big">${fmt(m.chips)} 🪙</div>
